@@ -2,6 +2,7 @@
 name = "anthropic-client"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.90"
 description = "Minimal async client for the Anthropic Messages API"
 publish = false
 

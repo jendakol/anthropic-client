@@ -130,7 +130,11 @@ impl Client {
         }
         let status = resp.status();
         let mut body = resp.text().await.unwrap_or_default();
-        body.truncate(body.floor_char_boundary(MAX_ERROR_BODY));
+        let mut end = body.len().min(MAX_ERROR_BODY);
+        while !body.is_char_boundary(end) {
+            end -= 1;
+        }
+        body.truncate(end);
         Err(Error::Api { status, body })
     }
 }
