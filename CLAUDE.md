@@ -8,16 +8,21 @@ Minimal async client for the Anthropic Messages API (Rust, edition 2024, single 
 cargo fmt
 cargo clippy --all-targets -- -D warnings
 cargo test          # wiremock only, no network
+cargo test --no-default-features --features native-tls
 ```
 
 ## Layout
 
-- `src/client.rs` — `Client` (`complete`, `stream_raw`, `model_status`, `with_http_client`), `ModelStatus`, `ByteStream`.
-- `src/error.rs` — `Error` (`Transport`, `Api`, `Decode`, `Serialize`).
-- `src/types.rs` — `Role`, `Message`, `Tool` (non_exhaustive; use constructors).
+- `src/client.rs` — `Client` (`create`, `stream`, `stream_response`, `count_tokens`, `create_json`, legacy `complete`/`stream_raw`, `model_status`, `with_*` config), `Timeouts`, shared send path.
+- `src/request.rs` — `MessagesRequest` and its builder; all request validation lives in `build()`.
+- `src/response.rs` — `Response`, `Usage`, `TokenCount`.
+- `src/content.rs` — `ContentBlock` (raw `Value` envelope), `CacheControl`, `Ttl`.
+- `src/types.rs` — `Role`, `Message`, `Tool`, `ToolDef`, open enums (`StopReason`, `Display`, `Effort`, `ToolChoice`, `ThinkingConfig`).
+- `src/sse.rs` — byte-level SSE parser and `Event`; `src/stream.rs` — `EventStream`, `MessageAccumulator`.
+- `src/retry.rs` — `RetryPolicy`, `retry-after` parsing; `src/error.rs` — `Error`, `TimeoutKind`.
 - Features: `rustls` (default) or `native-tls` select the TLS backend.
-- `tests/client.rs` — integration tests against a wiremock server.
-- `RETRY_BACKOFF.md` — design notes for retries; not implemented.
+- `tests/*.rs` — wiremock integration tests (`timeout.rs` and `stream.rs` also use a tiny tokio TCP server for stalls).
+- Plans live in `docs/superpowers/plans/`.
 
 ## Rules
 

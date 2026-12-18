@@ -38,7 +38,7 @@ async fn api_error_keeps_status_and_body() {
 
     let client = Client::new("k").with_base_url(server.uri());
     let err = client.complete("m", "s", user("hi"), 16).await.unwrap_err();
-    assert_eq!(err.to_string(), "Anthropic API returned 429: slow down");
+    assert_eq!(err.to_string(), "Anthropic API error 429: slow down");
     match err {
         Error::Api { status, body, .. } => {
             assert_eq!(status, 429);
@@ -160,7 +160,7 @@ fn tool_new_serializes_fields() {
 }
 
 #[tokio::test]
-async fn injected_client_timeout_surfaces_as_transport_error() {
+async fn injected_client_timeout_surfaces_as_timeout_error() {
     use std::time::Duration;
 
     let server = MockServer::start().await;
@@ -181,5 +181,32 @@ async fn injected_client_timeout_surfaces_as_transport_error() {
         .with_base_url(server.uri())
         .with_http_client(http);
     let err = client.complete("m", "s", user("hi"), 16).await.unwrap_err();
-    assert!(matches!(err, Error::Transport { .. }), "got {err}");
+    assert!(matches!(err, Error::Timeout(_)), "got {err}");
+}
+
+#[tokio::test]
+async fn changing_only_idle_keeps_injected_clients_total_timeout() {
+    use anthropic_client::Timeouts;
+    use std::time::Duration;
+
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!({"content": []}))
+                .set_delay(Duration::from_millis(500)),
+        )
+        .mount(&server)
+        .await;
+
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_millis(50))
+        .build()
+        .unwrap();
+    let client = Client::new("k")
+        .with_base_url(server.uri())
+        .with_http_client(http)
+        .with_timeouts(Timeouts::default().idle(Some(Duration::from_secs(5))));
+    let err = client.complete("m", "s", user("hi"), 16).await.unwrap_err();
+    assert!(matches!(err, Error::Timeout(_)), "got {err}");
 }
