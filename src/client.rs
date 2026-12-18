@@ -15,11 +15,12 @@ pub type ByteStream = Pin<Box<dyn Stream<Item = Result<bytes::Bytes, Error>> + S
 
 /// Result of probing a model id against the API.
 #[derive(Debug)]
+#[non_exhaustive]
 pub enum ModelStatus {
     Exists,
     NotFound,
     /// Any other HTTP status (rate limit, outage, ...): inconclusive.
-    Unknown(StatusCode),
+    Unknown(u16),
 }
 
 #[derive(Clone)]
@@ -36,6 +37,15 @@ impl Client {
             api_key: api_key.into(),
             base_url: DEFAULT_BASE_URL.into(),
         }
+    }
+
+    /// Replace the default HTTP client, e.g. to set timeouts or a proxy.
+    ///
+    /// The default client has no request timeout for `complete`/`stream_raw`.
+    /// `model_status` always uses its own 10 s timeout, overriding the client's.
+    pub fn with_http_client(mut self, http: reqwest::Client) -> Self {
+        self.http = http;
+        self
     }
 
     /// Point the client at another host (proxy, mock server).
@@ -60,7 +70,7 @@ impl Client {
         Ok(match resp.status() {
             s if s.is_success() => ModelStatus::Exists,
             StatusCode::NOT_FOUND => ModelStatus::NotFound,
-            s => ModelStatus::Unknown(s),
+            s => ModelStatus::Unknown(s.as_u16()),
         })
     }
 
@@ -128,7 +138,7 @@ impl Client {
         if resp.status().is_success() {
             return Ok(resp);
         }
-        let status = resp.status();
+        let status = resp.status().as_u16();
         let mut body = resp.text().await.unwrap_or_default();
         let mut end = body.len().min(MAX_ERROR_BODY);
         while !body.is_char_boundary(end) {

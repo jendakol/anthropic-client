@@ -6,8 +6,13 @@ rust-version = "1.90"
 description = "Minimal async client for the Anthropic Messages API"
 publish = false
 
+[features]
+default = ["rustls"]
+rustls = ["reqwest/rustls-tls-native-roots"]
+native-tls = ["reqwest/native-tls"]
+
 [dependencies]
-reqwest = { version = "0.12", features = ["json", "stream"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "charset", "http2", "system-proxy"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
