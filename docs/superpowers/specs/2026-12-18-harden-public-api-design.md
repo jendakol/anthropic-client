@@ -13,7 +13,6 @@ dependencies does not break consumers. Breaking changes are acceptable now
 
 ## Non-goals
 - Hiding reqwest completely: `Error::Transport` keeps `reqwest::Error` (variant B).
-- Accepting a user-supplied `reqwest::Client` (not in B; can be added later).
 - Retry/backoff (`RETRY_BACKOFF.md`) and SSE parsing: separate follow-up work.
 
 ## Approaches considered
@@ -40,6 +39,9 @@ dependencies does not break consumers. Breaking changes are acceptable now
   webpki-roots only and would ignore the system CA store, breaking TLS inspection
   proxies); this keeps the trust behaviour of the current native-tls build.
 - No-TLS build (`--no-default-features`): documented as HTTPS-less, no `compile_error!`.
+- `Client::with_http_client(reqwest::Client)`: lets consumers set timeouts, proxy, TLS.
+  Chosen by the user over a dedicated timeout option; the default client stays as is
+  (`complete()` has no timeout unless the consumer sets one; documented on the method).
 - Remove `StreamEvent` and its export.
 - Tests and `CLAUDE.md` layout updated. Commit `refactor!:` with a `BREAKING CHANGE:`
   footer listing `StreamEvent` removal, `status: u16`, `Role`, `Transport` struct
